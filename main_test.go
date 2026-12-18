@@ -30,3 +30,31 @@ func TestRelease(t *testing.T) {
 		t.Fatal("recursion")
 	}
 }
+
+func TestDuplicateBuildAndLock(t *testing.T) {
+	root := t.TempDir()
+	for _, src := range []string{"demo/v1", "demo/v2", "demo/v2"} {
+		if err := publish(src, root); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, err := digest("demo/v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev, err := digest(filepath.Join(root, "previous"))
+	if err != nil || prev != first {
+		t.Fatal(prev, err)
+	}
+	if err := locked(root, func() error {
+		if locked(root, func() error { return nil }) == nil {
+			t.Fatal("concurrent access")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := locked(root, func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -27,4 +27,10 @@ go vet ./...
 
 ## Próxima etapa
 
-Adicionar histórico por hash, travamento entre processos e integração com CI.
+Integrar a publicação a um ambiente de homologação.
+
+## Identificação e proteção de versões
+
+`go run . status` calcula SHA-256 sobre os caminhos relativos e o conteúdo dos arquivos de cada versão. Datas, permissões e diretórios vazios não participam do cálculo. Publicar o mesmo conteúdo duas vezes preserva a versão anterior para rollback.
+
+A CLI usa a pasta .deployhub/lock para excluir operações simultâneas. Uma interrupção abrupta pode deixar essa pasta vazia. Remova apenas a trava residual após confirmar que nenhuma operação está ativa.

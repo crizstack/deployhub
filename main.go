@@ -67,6 +67,17 @@ func publish(src, root string) error {
 	}
 	live, prev := filepath.Join(root, "current"), filepath.Join(root, "previous")
 	if _, err = os.Stat(live); err == nil {
+		next, hashErr := digest(stage)
+		if hashErr != nil {
+			return hashErr
+		}
+		current, hashErr := digest(live)
+		if hashErr != nil {
+			return hashErr
+		}
+		if current == next {
+			return nil
+		}
 		if err = os.RemoveAll(prev); err != nil {
 			return err
 		}
@@ -96,16 +107,24 @@ func rollback(root string) error {
 	return os.Rename(tmp, prev)
 }
 func main() {
-	var err error
-	if len(os.Args) == 3 && os.Args[1] == "publish" {
-		err = publish(os.Args[2], ".deployhub")
-	} else if len(os.Args) == 2 && os.Args[1] == "rollback" {
-		err = rollback(".deployhub")
-	} else {
-		log.Fatal("publish <dist> | rollback")
-	}
+	const root = ".deployhub"
+	err := locked(root, func() error {
+		switch {
+		case len(os.Args) == 3 && os.Args[1] == "publish":
+			if err := publish(os.Args[2], root); err != nil {
+				return err
+			}
+		case len(os.Args) == 2 && os.Args[1] == "rollback":
+			if err := rollback(root); err != nil {
+				return err
+			}
+		case len(os.Args) == 2 && os.Args[1] == "status":
+		default:
+			return errors.New("publish <dist> | rollback | status")
+		}
+		return status(root)
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("Versão ativa em .deployhub/current")
 }
